@@ -187,6 +187,28 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
         )}
       </div>
 
+      {level !== 'drone' && clip && (
+        <button className="ground-card" onClick={() => { setAuto(false); setLevel('drone') }} title="Open the drone view">
+          <video
+            key={clip.file}
+            src={asset(`video/${clip.file}.mp4`)}
+            poster={asset(`video/${clip.file}.jpg`)}
+            autoPlay={!reducedMotion()}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label={`Drone footage: ${clip.title}`}
+          />
+          <span className="ground-meta">
+            <b>Ground truth · drone</b>
+            <span className="small">{clip.title}</span>
+            <span className="small muted">{clip.place} · Pexels · illustrative, not the tracked farm</span>
+          </span>
+          <span className="ground-open">▶ Full view{clips.length > 1 ? ` · ${clips.length} clips` : ''}</span>
+        </button>
+      )}
+
       <div className="sat-kpis">
         <div>
           <span className="small muted">NDVI (sat.) vs. last year</span>
