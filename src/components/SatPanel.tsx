@@ -4,11 +4,13 @@ import { line } from 'd3-shape'
 import type { Region, RegionForecast, RegionImagery, View } from '../lib/types'
 import { signed, yieldDeviation } from '../lib/model'
 import { Badge } from './Badge'
+import { DRONE } from '../data/drone'
+import { asset } from '../lib/asset'
 
-const LEVELS = ['orbit', 'region', 'district', 'field', 'farm'] as const
+const LEVELS = ['orbit', 'region', 'district', 'field', 'farm', 'drone'] as const
 type Level = (typeof LEVELS)[number]
-const LEVEL_LABEL: Record<Level, string> = { orbit: 'Orbit', region: 'Region', district: 'District', field: 'Field', farm: 'Farm' }
-const SCALE: Record<Level, string> = { orbit: '~2,000 km', region: '~800 km', district: '~60 km', field: '~12 km', farm: '~2 km' }
+const LEVEL_LABEL: Record<Level, string> = { orbit: 'Orbit', region: 'Region', district: 'District', field: 'Field', farm: 'Farm', drone: 'Drone' }
+const SCALE: Record<Level, string> = { orbit: '~2,000 km', region: '~800 km', district: '~60 km', field: '~12 km', farm: '~2 km', drone: '~200 m' }
 
 const fmtLat = (v: number) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'N' : 'S'}`
 const fmtLon = (v: number) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'E' : 'W'}`
@@ -31,27 +33,33 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
   const [auto, setAuto] = useState(false)
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [clipIdx, setClipIdx] = useState(0)
+  const clips = DRONE[region.id] ?? []
+  const clip = clips[clipIdx] ?? clips[0]
+  const levels = LEVELS.filter((l) => l !== 'drone' || clips.length > 0)
 
   const frames = img?.frames ?? []
   useEffect(() => {
     setFrame(Math.max(0, frames.length - 1))
     setLevel('region')
+    setClipIdx(0)
   }, [region.id, frames.length])
 
-  // auto zoom sequence: orbit -> field
+  // auto zoom sequence: orbit -> farm (-> drone footage where a clip exists)
   useEffect(() => {
     if (!auto) return
     let i = 0
-    setLevel(LEVELS[0])
+    setLevel(levels[0])
     const t = setInterval(() => {
       i += 1
-      if (i >= LEVELS.length) {
+      if (i >= levels.length) {
         setAuto(false)
         return
       }
-      setLevel(LEVELS[i])
+      setLevel(levels[i])
     }, 1800)
     return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto])
 
   // time-lapse
@@ -62,9 +70,9 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
   }, [playing, frames.length])
 
   const views = img?.views ?? {}
-  const view = level === 'region' && frames[frame] ? { ...views.region!, src: frames[frame].src } : views[level]
+  const view = level === 'drone' ? undefined : level === 'region' && frames[frame] ? { ...views.region!, src: frames[frame].src } : views[level]
   const nextLevel = LEVELS[LEVELS.indexOf(level) + 1] as Level | undefined
-  const nextView = nextLevel ? views[nextLevel] : undefined
+  const nextView = nextLevel && nextLevel !== 'drone' ? views[nextLevel] : undefined
   const focus = img?.focus
   const w = region.weather
   const y = w ? yieldDeviation(region, w.precipAnomalyPct, w.tempAnomaly) : null
@@ -94,17 +102,32 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
 
       <div className="zoom-tabs">
         {LEVELS.map((l, i) => (
-          <button key={l} className={l === level ? 'active' : ''} disabled={!views[l]} onClick={() => { setAuto(false); setLevel(l) }}>
+          <button key={l} className={l === level ? 'active' : ''} disabled={l === 'drone' ? clips.length === 0 : !views[l]} onClick={() => { setAuto(false); setLevel(l) }}>
             <span className="muted">{i + 1}</span> {LEVEL_LABEL[l]}
           </button>
         ))}
-        <button className={`zoom-auto${auto ? ' on' : ''}`} onClick={() => setAuto(!auto)} title="Fly from orbit to field">
+        <button className={`zoom-auto${auto ? ' on' : ''}`} onClick={() => setAuto(!auto)} title="Fly from orbit down to the ground">
           {auto ? '■' : '▶'} Fly in
         </button>
       </div>
 
       <div className="viewer">
-        {view && (
+        {level === 'drone' && clip && (
+          <div key={clip.file} className="viewer-img drone-wrap">
+            <video
+              className="drone"
+              src={asset(`video/${clip.file}.mp4`)}
+              poster={asset(`video/${clip.file}.jpg`)}
+              autoPlay={!reducedMotion()}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label={`Drone footage: ${clip.title}`}
+            />
+          </div>
+        )}
+        {level !== 'drone' && view && (
           <div key={view.src + level} className="viewer-img">
             <img src={view.src} alt={view.label} className={level === 'district' || level === 'field' ? 's2' : level === 'farm' ? 'farm' : ''} />
             {level === 'district' && overlay && views.districtNdvi && (
@@ -123,9 +146,9 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
             <div className="cross-v" style={{ left: `${cross.x}%` }} />
           </>
         )}
-        <div className="hud tl">{view?.label}</div>
-        <div className="hud tr">{level === 'region' && frames[frame] ? frames[frame].date : level === 'district' || level === 'field' ? '2023 mosaic' : level === 'farm' ? 'aerial basemap' : frames.at(-1)?.date}</div>
-        <div className="hud bl">{focus ? `${fmtLat(focus.lat)}  ${fmtLon(focus.lon)}` : ''}<br />{focus?.place}</div>
+        <div className="hud tl">{level === 'drone' ? clip?.title : view?.label}</div>
+        <div className="hud tr">{level === 'drone' ? 'drone footage · illustrative' : level === 'region' && frames[frame] ? frames[frame].date : level === 'district' || level === 'field' ? '2023 mosaic' : level === 'farm' ? 'aerial basemap' : frames.at(-1)?.date}</div>
+        <div className="hud bl">{level === 'drone' ? <>{clip?.place}<br />not the tracked farm</> : <>{focus ? `${fmtLat(focus.lat)}  ${fmtLon(focus.lon)}` : ''}<br />{focus?.place}</>}</div>
         <div className="hud br">▭ {SCALE[level]}</div>
         <div className="brackets"><i /><i /><i /><i /></div>
         <div className="scan" />
@@ -144,6 +167,20 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
             <input type="checkbox" checked={overlay} onChange={(e) => setOverlay(e.target.checked)} />
             Overlay MODIS NDVI (250 m) on Sentinel-2 (10 m)
           </label>
+        )}
+        {level === 'drone' && clip && (
+          <div className="drone-controls">
+            {clips.length > 1 && (
+              <span className="pill">
+                {clips.map((c, i) => (
+                  <button key={c.file} className={i === clipIdx ? 'active' : ''} onClick={() => setClipIdx(i)} title={c.title}>{i + 1}</button>
+                ))}
+              </span>
+            )}
+            <span className="small muted">
+              Ground truth: the crop and harvest the satellite cannot see. Video: <a href={clip.url} target="_blank" rel="noreferrer">{clip.author} / Pexels</a>
+            </span>
+          </div>
         )}
         {(level === 'orbit' || level === 'field' || level === 'farm') && (
           <span className="small muted">{level === 'orbit' ? 'Green = dense vegetation. Box shows the region window.' : level === 'field' ? 'Individual fields, roads and plantation blocks at 10 m.' : `${img?.farm?.place ?? ''} — single rows, trees and machinery tracks.`}</span>
@@ -176,11 +213,13 @@ export function SatPanel({ region, img, index, forecast }: { region: Region; img
       {img && <NdviCurve img={img} frame={frames[frame]?.date} />}
       {forecast && <ForecastBars f={forecast} />}
       <div className="src-line">
-        <Badge status="real" /> <span className="muted small">MODIS NDVI via NASA GIBS · Sentinel-2 cloudless 2023 by EOX (CC BY-NC-SA 4.0) · farm: Esri World Imagery / USDA NAIP · weather ERA5 via Open-Meteo</span>
+        <Badge status="real" /> <span className="muted small">MODIS NDVI via NASA GIBS · Sentinel-2 cloudless 2023 by EOX (CC BY-NC-SA 4.0) · farm: Esri World Imagery / USDA NAIP · weather ERA5 via Open-Meteo · drone clips: Pexels</span>
       </div>
     </div>
   )
 }
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function NdviCurve({ img, frame }: { img: RegionImagery; frame?: string }) {
   const W = 400

@@ -427,7 +427,7 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .sat { display: flex; flex-direction: column; }
 .sat-title { padding: 12px 12px 10px; }
 .sat-name { font-size: 26px; letter-spacing: -0.03em; line-height: 1.02; }
-.zoom-tabs { display: grid; grid-template-columns: repeat(5, 1fr) auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.zoom-tabs { display: grid; grid-template-columns: repeat(6, 1fr) auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .zoom-tabs button { background: none; border: 0; border-right: 1px solid var(--line); padding: 7px 4px; font-size: 11px; cursor: pointer; color: var(--muted); }
 .zoom-tabs button.active { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
 .zoom-tabs button:disabled { opacity: 0.3; cursor: default; }
@@ -437,6 +437,11 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .viewer { position: relative; aspect-ratio: 4 / 3.1; background: #000; overflow: hidden; }
 .viewer-img { position: absolute; inset: 0; animation: zoomin 1.1s cubic-bezier(0.2, 0.7, 0.1, 1); }
 .viewer-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.viewer-img video.drone { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.viewer-img.drone-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 16%, transparent 80%, rgba(0,0,0,0.5)); }
+.drone-controls { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.drone-controls .pill button { min-width: 22px; }
+.drone-controls a { color: inherit; }
 .viewer-img img.overlay { opacity: 0.6; mix-blend-mode: screen; image-rendering: pixelated; }
 @keyframes zoomin { from { transform: scale(1.8); opacity: 0; filter: blur(6px); } to { transform: scale(1); opacity: 1; filter: none; } }
 .next-box { position: absolute; border: 1px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,0.18); pointer-events: none; }

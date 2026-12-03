@@ -200,6 +200,7 @@ function DataMethod({ prices, imagery, weatherEnd }: { prices: PriceFile; imager
           <thead><tr><th>Layer</th><th>Source</th><th>Resolution / as of</th><th>Status</th></tr></thead>
           <tbody>
             <tr><td>Vegetation (NDVI)</td><td><a href="https://gibs.earthdata.nasa.gov/" target="_blank" rel="noreferrer">NASA GIBS · MODIS Terra NDVI 8-day</a></td><td>~250 m · to {imagery?.dates.at(-1) ?? '—'}</td><td><Badge status="real" /></td></tr>
+            <tr><td>Drone footage</td><td><a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Pexels</a> clips, credited in the panel</td><td>720p loops · crop shown, not the tracked farm</td><td><Badge status="example" /></td></tr>
             <tr><td>Field imagery</td><td><a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless 2023 by EOX</a> (CC BY-NC-SA 4.0)</td><td>10 m · annual mosaic</td><td><Badge status="real" /></td></tr>
             <tr><td>Mean NDVI per frame</td><td>Decoded from GIBS colour map MODIS_NDVI v1.3</td><td>12 monthly frames + year before</td><td><Badge status="real" /></td></tr>
             <tr><td>Weather forecast</td><td><a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo forecast API</a></td><td>16 days, daily</td><td><Badge status="real" /></td></tr>
